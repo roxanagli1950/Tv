@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101820">
+<title>Saalbach TV + Music</title>
+<style>
+  html, body { margin:0; width:100%; height:100%; background:#000; color:#fff;
+    font-family:Arial,Helvetica,sans-serif; }
+  body { display:flex; flex-direction:column; }
+  #screen { position:relative; flex:1; min-height:0; background:#000; }
+  #picture { width:100%; height:100%; object-fit:contain; background:#000; }
+  #welcome { position:absolute; inset:0; display:flex; flex-direction:column;
+    justify-content:center; align-items:center; text-align:center; gap:18px;
+    padding:24px; background:rgba(0,0,0,.88); }
+  h1 { font-size:clamp(28px,5vw,52px); margin:0; }
+  p { font-size:clamp(16px,2.4vw,25px); margin:0; }
+  button { border:0; border-radius:10px; padding:16px 26px; font-size:22px;
+    font-weight:bold; color:#fff; background:#c62828; cursor:pointer; }
+  #status { font-size:15px; line-height:1.4; max-width:760px; color:#ddd; }
+  #footer { min-height:54px; display:flex; align-items:center; justify-content:center;
+    gap:18px; padding:8px 12px; background:#171717; font-size:16px; }
+  #footer button { background:#444; font-size:16px; padding:10px 16px; }
+</style>
+</head>
+<body>
+<div id="screen">
+  <video id="picture" autoplay muted playsinline controls></video>
+  <div id="welcome">
+    <h1>SAALBACH TV</h1>
+    <p>Live panorama · Antenne Salzburg music</p>
+    <button id="start" type="button">▶ START</button>
+    <div id="status">Press START using your TV remote.</div>
+  </div>
+</div>
+<div id="footer">
+  <span>🏔 Saalbach live panorama</span>
+  <span>♫ Antenne Salzburg</span>
+  <button id="music" type="button">Music: ON</button>
+</div>
+<audio id="radio" preload="none"></audio>
+
+<!-- hls.js 0.13.5 is deliberately used for older browser compatibility. -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@0.13.5/dist/hls.min.js"></script>
+<script>
+(function () {
+  var VIDEO_URL = 'https://livestream.saalbach.com/SaalbachTV/SaalbachTV_LiveStream.stream/playlist.m3u8';
+  var RADIO_URL = 'https://edge63.streamonkey.net/antsalzburg-live/stream/mp3';
+  var video = document.getElementById('picture');
+  var radio = document.getElementById('radio');
+  var welcome = document.getElementById('welcome');
+  var status = document.getElementById('status');
+  var musicButton = document.getElementById('music');
+  var hls = null;
+  var musicEnabled = true;
+
+  function say(message) { status.innerHTML = message; }
+
+  function startVideo() {
+    if (window.Hls && Hls.isSupported()) {
+      try {
+        hls = new Hls({ enableWorker: false, maxBufferLength: 20 });
+        hls.loadSource(VIDEO_URL);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, function () {
+          video.play().catch(function () {});
+          say('Saalbach video connected.');
+        });
+        hls.on(Hls.Events.ERROR, function (event, data) {
+          if (data && data.fatal) {
+            say('The TV browser could not load the Saalbach stream. Check the internet connection or try again later.');
+          }
+        });
+        return;
+      } catch (e) {
+        say('Could not start the HLS player. Trying direct playback…');
+      }
+    }
+
+    /* Native HLS fallback for browsers that support it. */
+    video.src = VIDEO_URL;
+    video.load();
+    video.play().catch(function () {
+      say('This TV browser cannot play the Saalbach stream directly.');
+    });
+  }
+
+  document.getElementById('start').onclick = function () {
+    welcome.style.display = 'none';
+    startVideo();
+    if (musicEnabled) {
+      radio.src = RADIO_URL;
+      radio.load();
+      radio.play().catch(function () {
+        welcome.style.display = 'flex';
+        say('Video was requested, but the radio stream could not start. Press START again or check the connection.');
+      });
+    }
+  };
+
+  musicButton.onclick = function () {
+    musicEnabled = !musicEnabled;
+    musicButton.innerHTML = musicEnabled ? 'Music: ON' : 'Music: OFF';
+    if (!musicEnabled) {
+      radio.pause();
+    } else if (radio.src) {
+      radio.play().catch(function () {});
+    }
+  };
+
+  video.onerror = function () {
+    if (welcome.style.display === 'none') {
+      welcome.style.display = 'flex';
+      say('Saalbach video playback failed in this TV browser. The stream may require a newer player or may block this browser.');
+    }
+  };
+})();
+</script>
+</body>
+</html>
