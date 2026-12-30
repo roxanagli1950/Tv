@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saalbach TV + Antenne Salzburg</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; background: #000; color: #fff;
+    font-family: Arial, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #stage { position: relative; flex: 1; min-height: 0; display: flex;
+    align-items: center; justify-content: center; background: #000; }
+  video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #panel { position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; padding: 24px;
+    background: rgba(0,0,0,.82); text-align: center; }
+  h1 { margin: 0; font-size: clamp(26px, 5vw, 48px); }
+  p { margin: 0; font-size: clamp(16px, 2.5vw, 24px); }
+  button { font-size: clamp(22px, 4vw, 34px); font-weight: bold; color: #fff;
+    background: #c62828; border: 0; border-radius: 12px; padding: 18px 34px;
+    cursor: pointer; }
+  #status { font-size: 16px; color: #ddd; max-width: 800px; }
+  #bar { min-height: 58px; display: flex; align-items: center; justify-content: center;
+    gap: 20px; padding: 8px 14px; background: #171717; font-size: 17px; }
+  #bar button { font-size: 17px; padding: 10px 18px; background: #444; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="video" playsinline autoplay muted controls></video>
+  <div id="panel">
+    <h1>SAALBACH TV</h1>
+    <p>Live panorama + Antenne Salzburg music</p>
+    <button id="start">▶ START SAALBACH TV</button>
+    <div id="status">Press START. The TV must be connected to the internet.</div>
+  </div>
+</div>
+<div id="bar">
+  <span>🏔️ Saalbach live panorama</span>
+  <span>♫ Antenne Salzburg</span>
+  <button id="sound">Music: ON</button>
+</div>
+<audio id="radio" preload="none"></audio>
+<script>
+(function () {
+  var video = document.getElementById('video');
+  var radio = document.getElementById('radio');
+  var panel = document.getElementById('panel');
+  var status = document.getElementById('status');
+  var sound = document.getElementById('sound');
+  var videoUrl = 'https://livestream.saalbach.com/SaalbachTV/SaalbachTV_LiveStream.stream/playlist.m3u8';
+  var radioUrl = 'https://edge63.streamonkey.net/antsalzburg-live/stream/mp3';
+  var radioOn = true;
+
+  function message(t) { status.textContent = t; }
+
+  document.getElementById('start').onclick = function () {
+    message('Connecting to Saalbach TV…');
+    video.muted = true;
+    video.src = videoUrl;
+    var vp = video.play();
+    if (vp && vp.catch) vp.catch(function () {
+      message('The TV browser could not start the video directly. This may require a compatible HLS player.');
+    });
+
+    radio.src = radioUrl;
+    if (radioOn) {
+      var rp = radio.play();
+      if (rp && rp.catch) rp.catch(function () {
+        message('Video requested. Radio playback was blocked or the stream was unavailable.');
+      });
+    }
+    panel.style.display = 'none';
+  };
+
+  sound.onclick = function () {
+    radioOn = !radioOn;
+    sound.textContent = radioOn ? 'Music: ON' : 'Music: OFF';
+    if (radioOn) {
+      if (radio.src) radio.play().catch(function(){});
+    } else {
+      radio.pause();
+    }
+  };
+
+  video.onerror = function () {
+    if (panel.style.display === 'none') {
+      panel.style.display = 'flex';
+      message('Saalbach video could not be played by this browser. The TV may not support this HLS stream in its browser.');
+    }
+  };
+  radio.onerror = function () {
+    message('The video may continue, but Antenne Salzburg could not be played. Check the internet connection or stream availability.');
+  };
+})();
+</script>
+</body>
+</html>
