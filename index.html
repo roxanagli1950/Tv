@@ -1,69 +1,79 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Saalbach TV</title>
+<title>Saalbach TV + Antenne Salzburg</title>
 <style>
-html,body{margin:0;padding:0;width:100%;height:100%;background:#000;color:white;font-family:Arial,sans-serif}
-#screen{position:relative;width:100%;height:calc(100% - 65px);background:#000}
+html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;font-family:Arial,sans-serif}
+body{display:flex;flex-direction:column}
+#view{position:relative;flex:1;min-height:0;background:#000}
 #video{width:100%;height:100%;object-fit:contain;background:#000}
-#menu{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:15px}
-h1{font-size:38px}
-button{background:#c62828;color:white;border:0;border-radius:10px;padding:18px 30px;font-size:23px;font-weight:bold;margin:8px}
-#status{font-size:16px;margin:12px}
-#footer{height:65px;display:flex;justify-content:center;align-items:center;gap:10px;background:#171717}
-#footer button{font-size:16px;padding:12px 18px;background:#444}
+#controls{background:#171717;padding:14px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px}
+button{color:#fff;background:#b3261e;border:3px solid #fff;border-radius:8px;padding:16px 22px;font-size:21px;font-weight:bold;min-width:190px}
+button:focus{outline:5px solid #ffdf00;outline-offset:3px;background:#e04b3f}
+#music{background:#345b35}
+#status{width:100%;text-align:center;font-size:16px;min-height:22px;color:#eee}
 </style>
 </head>
 <body>
-<div id="screen">
-<video id="video" controls autoplay muted playsinline></video>
-<div id="menu">
-<h1>SAALBACH TV</h1>
-<p>Live panorama and Antenne Salzburg</p>
-<button id="start" type="button">START SAALBACH TV</button>
-<div id="status">Press START to begin.</div>
+<div id="view">
+  <video id="video" playsinline muted controls></video>
 </div>
+<div id="controls">
+  <button id="videoButton" type="button" tabindex="1">▶ START VIDEO</button>
+  <button id="music" type="button" tabindex="2">♫ START MUSIC</button>
+  <div id="status" role="status">Use the remote arrows to select a button, then press OK.</div>
 </div>
-<div id="footer">
-<button id="music" type="button">START MUSIC</button>
-</div>
-<audio id="radio"></audio>
+<audio id="radio" preload="none"></audio>
 <script>
 (function(){
-var video=document.getElementById("video");
-var radio=document.getElementById("radio");
-var menu=document.getElementById("menu");
-var status=document.getElementById("status");
-var videoURL="https://livestream.saalbach.com/SaalbachTV/SaalbachTV_LiveStream.stream/playlist.m3u8";
-var radioURL="https://edge63.streamonkey.net/antsalzburg-live/stream/mp3";
+  var video=document.getElementById('video');
+  var radio=document.getElementById('radio');
+  var status=document.getElementById('status');
+  var videoURL='https://livestream.saalbach.com/SaalbachTV/SaalbachTV_LiveStream.stream/playlist.m3u8';
+  var radioURL='https://edge63.streamonkey.net/antsalzburg-live/stream/mp3';
 
-document.getElementById("start").onclick=function(){
-  menu.style.display="none";
-  video.src=videoURL;
-  video.load();
-  var p=video.play();
-  if(p&&p.catch){p.catch(function(){
-    menu.style.display="flex";
-    status.innerHTML="Video could not start. Please try again.";
-  });}
-};
+  function activate(el,fn){
+    el.addEventListener('click',fn,false);
+    el.addEventListener('keydown',function(e){
+      var k=e.key||e.keyCode;
+      if(k==='Enter'||k===' '||k===13||k===32){
+        e.preventDefault();
+        fn();
+      }
+    },false);
+  }
 
-document.getElementById("music").onclick=function(){
-  radio.src=radioURL;
-  radio.load();
-  var p=radio.play();
-  if(p&&p.then){p.then(function(){
-    document.getElementById("music").innerHTML="MUSIC PLAYING";
-  }).catch(function(){
-    document.getElementById("music").innerHTML="TRY MUSIC AGAIN";
-  });}
-};
-video.onerror=function(){
-  menu.style.display="flex";
-  status.innerHTML="Video could not be loaded by this browser.";
-};
+  activate(document.getElementById('videoButton'),function(){
+    status.textContent='Connecting to Saalbach TV…';
+    if(!video.src){video.src=videoURL;}
+    try{video.load();}catch(e){}
+    var p=video.play();
+    if(p&&p.then){
+      p.then(function(){status.textContent='Saalbach TV video is playing.';})
+       .catch(function(){status.textContent='Video start was blocked. Select the video screen and press OK/Play.';});
+    }else{
+      status.textContent='Video requested. Please wait.';
+    }
+  });
+
+  activate(document.getElementById('music'),function(){
+    status.textContent='Connecting to Antenne Salzburg…';
+    if(!radio.src){radio.src=radioURL;}
+    var p=radio.play();
+    if(p&&p.then){
+      p.then(function(){
+        document.getElementById('music').textContent='♫ MUSIC PLAYING';
+        status.textContent='Antenne Salzburg is playing.';
+      }).catch(function(){status.textContent='Radio could not start. Press START MUSIC again.';});
+    }else{
+      status.textContent='Radio requested.';
+    }
+  });
+
+  video.addEventListener('playing',function(){status.textContent='Saalbach TV video is playing.';});
+  video.addEventListener('error',function(){status.textContent='The Saalbach stream could not be loaded by this browser.';});
 })();
 </script>
 </body>
