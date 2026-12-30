@@ -1,105 +1,69 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Saalbach TV + Antenne Salzburg</title>
+<title>Saalbach TV</title>
 <style>
-html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif}
-body{display:flex;flex-direction:column}
-#stage{position:relative;flex:1;min-height:0;background:#000}
+html,body{margin:0;padding:0;width:100%;height:100%;background:#000;color:white;font-family:Arial,sans-serif}
+#screen{position:relative;width:100%;height:calc(100% - 65px);background:#000}
 #video{width:100%;height:100%;object-fit:contain;background:#000}
-#startScreen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:24px;background:rgba(0,0,0,.9)}
-h1{font-size:clamp(28px,5vw,50px);margin:0}
-p{font-size:clamp(16px,2.5vw,24px);margin:0}
-button{background:#c62828;color:white;border:0;border-radius:12px;padding:18px 34px;font-size:26px;font-weight:bold}
-#status{font-size:16px;line-height:1.4;max-width:760px;color:#ddd}
-#bar{min-height:56px;display:flex;align-items:center;justify-content:center;gap:18px;padding:8px 12px;background:#171717;font-size:16px}
-#bar button{font-size:16px;padding:10px 16px;background:#444}
+#menu{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:15px}
+h1{font-size:38px}
+button{background:#c62828;color:white;border:0;border-radius:10px;padding:18px 30px;font-size:23px;font-weight:bold;margin:8px}
+#status{font-size:16px;margin:12px}
+#footer{height:65px;display:flex;justify-content:center;align-items:center;gap:10px;background:#171717}
+#footer button{font-size:16px;padding:12px 18px;background:#444}
 </style>
 </head>
 <body>
-<div id="stage">
-  <video id="video" playsinline controls></video>
-  <div id="startScreen">
-    <h1>SAALBACH TV</h1>
-    <p>Live panorama + Antenne Salzburg</p>
-    <button id="startButton" type="button">▶ START SAALBACH TV</button>
-    <div id="status">Press START once with the TV remote.</div>
-  </div>
+<div id="screen">
+<video id="video" controls autoplay muted playsinline></video>
+<div id="menu">
+<h1>SAALBACH TV</h1>
+<p>Live panorama and Antenne Salzburg</p>
+<button id="start" type="button">START SAALBACH TV</button>
+<div id="status">Press START to begin.</div>
 </div>
-<div id="bar">
-  <span>🏔 Saalbach live panorama</span>
-  <span>♫ Antenne Salzburg</span>
-  <button id="musicButton" type="button">Music: ON</button>
 </div>
-<audio id="radio" preload="none"></audio>
+<div id="footer">
+<button id="music" type="button">START MUSIC</button>
+</div>
+<audio id="radio"></audio>
 <script>
 (function(){
-  var VIDEO_URL='https://livestream.saalbach.com/SaalbachTV/SaalbachTV_LiveStream.stream/playlist.m3u8';
-  var RADIO_URL='https://edge63.streamonkey.net/antsalzburg-live/stream/mp3';
-  var video=document.getElementById('video');
-  var radio=document.getElementById('radio');
-  var startScreen=document.getElementById('startScreen');
-  var status=document.getElementById('status');
-  var musicButton=document.getElementById('musicButton');
-  var musicEnabled=true;
-  var started=false;
+var video=document.getElementById("video");
+var radio=document.getElementById("radio");
+var menu=document.getElementById("menu");
+var status=document.getElementById("status");
+var videoURL="https://livestream.saalbach.com/SaalbachTV/SaalbachTV_LiveStream.stream/playlist.m3u8";
+var radioURL="https://edge63.streamonkey.net/antsalzburg-live/stream/mp3";
 
-  function report(message){status.textContent=message;}
+document.getElementById("start").onclick=function(){
+  menu.style.display="none";
+  video.src=videoURL;
+  video.load();
+  var p=video.play();
+  if(p&&p.catch){p.catch(function(){
+    menu.style.display="flex";
+    status.innerHTML="Video could not start. Please try again.";
+  });}
+};
 
-  function startPlayback(){
-    started=true;
-    startScreen.style.display='none';
-
-    /* Use the TV's native HLS support. This NU7402 has already played
-       this exact Saalbach URL directly, so avoid hls.js/MSE here. */
-    video.src=VIDEO_URL;
-    video.load();
-    var videoPromise=video.play();
-    if(videoPromise&&videoPromise.catch){
-      videoPromise.catch(function(){
-        startScreen.style.display='flex';
-        report('Video did not start. Press the PLAY control on the video, or try again.');
-      });
-    }
-
-    /* Start radio in the same direct user action as video. */
-    if(musicEnabled){
-      radio.src=RADIO_URL;
-      radio.load();
-      var radioPromise=radio.play();
-      if(radioPromise&&radioPromise.catch){
-        radioPromise.catch(function(){
-          report('Video started, but the radio was blocked. Press Music: OFF, then Music: ON.');
-        });
-      }
-    }
-  }
-
-  document.getElementById('startButton').onclick=startPlayback;
-
-  musicButton.onclick=function(){
-    musicEnabled=!musicEnabled;
-    musicButton.textContent=musicEnabled?'Music: ON':'Music: OFF';
-    if(!musicEnabled){radio.pause();}
-    else{
-      if(!radio.src){radio.src=RADIO_URL;radio.load();}
-      radio.play().catch(function(){
-        report('Radio did not start. Try pressing Music: OFF and then Music: ON again.');
-      });
-    }
-  };
-
-  video.onerror=function(){
-    if(started){
-      startScreen.style.display='flex';
-      report('The TV could not start the Saalbach stream in this page. Reopen the page and try again.');
-    }
-  };
-  radio.onerror=function(){
-    report('The radio stream could not be loaded. The Saalbach video may still play.');
-  };
+document.getElementById("music").onclick=function(){
+  radio.src=radioURL;
+  radio.load();
+  var p=radio.play();
+  if(p&&p.then){p.then(function(){
+    document.getElementById("music").innerHTML="MUSIC PLAYING";
+  }).catch(function(){
+    document.getElementById("music").innerHTML="TRY MUSIC AGAIN";
+  });}
+};
+video.onerror=function(){
+  menu.style.display="flex";
+  status.innerHTML="Video could not be loaded by this browser.";
+};
 })();
 </script>
 </body>
